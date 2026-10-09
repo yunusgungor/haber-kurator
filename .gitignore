@@ -1,40 +1,143 @@
-# Git ignore for Haber Kuratör
+# ==============================================================================
+# Haber-Kuratör .gitignore
+# ==============================================================================
 
-## Kişisel içerik — ASLA commit edilme
-stores/inbox.md           # Ham fikirler, kişisel
-stores/workboard.md       # Yapılacak işler, kişisel
-stores/ideas/             # Olgunlaşmış fikirler, kişisel
-stores/hooks/             # Hook'lar, kişisel deneyimler
-stores/proof/             # Kanıtlar, kişisel projeler
-stores/feedback/          # Yayın feedback, kişisel metrikler
+# ------------------------------------------------------------------------------
+# 1. Kişisel İçerik ve Depolar (Stores)
+# ------------------------------------------------------------------------------
+stores/inbox.md
+stores/workboard.md
+stores/ideas/*
+!stores/ideas/.gitkeep
+stores/hooks/*
+!stores/hooks/.gitkeep
+stores/proof/*
+!stores/proof/.gitkeep
+stores/feedback/*
+!stores/feedback/.gitkeep
 
-## Üretim verileri — ASLA commit edilme
-runs/active/              # Aktif içerik objeleri
-runs/archive/             # Arşivlenmiş içerikler
+# ------------------------------------------------------------------------------
+# 2. Üretim ve Çalışma Verileri (Runs)
+# ------------------------------------------------------------------------------
+runs/active/*
+!runs/active/.gitkeep
+runs/archive/*
+!runs/archive/.gitkeep
+runs/temp/
 
-## macOS / Linux
+# ------------------------------------------------------------------------------
+# 3. Scratch / Geçici Deneme Alanı
+# ------------------------------------------------------------------------------
+scratch/*
+!scratch/README.md
+
+# ------------------------------------------------------------------------------
+# 4. Python & Dağıtım / Paketleme Kalıntıları
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ------------------------------------------------------------------------------
+# 5. Test, Kapsama (Coverage) ve Linter Araçları
+# ------------------------------------------------------------------------------
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+*.py,cover
+.pytest_cache/
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.pytype/
+.ruff_cache/
+
+# ------------------------------------------------------------------------------
+# 6. Sanal Ortamlar (Virtual Environments) & Paket Yöneticileri
+# ------------------------------------------------------------------------------
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+.uv/
+
+# ------------------------------------------------------------------------------
+# 7. Ortam Değişkenleri ve Gizli Bilgiler (Env & Secrets)
+# ------------------------------------------------------------------------------
+.env
+.env.*
+.env.local
+!.env.example
+*.pem
+*.key
+*.cert
+
+# ------------------------------------------------------------------------------
+# 8. Loglar, Önbellekler ve Durum Dosyaları
+# ------------------------------------------------------------------------------
+*.log
+logs/
+.state_cache
+.cache/
+.freebuff/
+.metodoloji/logs/
+
+# ------------------------------------------------------------------------------
+# 9. Editörler ve IDE Yapılandırmaları
+# ------------------------------------------------------------------------------
+.vscode/*
+!.vscode/settings.json.example
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+.project
+.pydevproject
+.settings/
+
+# ------------------------------------------------------------------------------
+# 10. İşletim Sistemi Kalıntıları (OS Artifacts)
+# ------------------------------------------------------------------------------
+# macOS
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Linux / Vim / Emacs
 *.swp
 *.swo
 *~
-Thumbs.db
-
-## Editörler
-.vscode/
-.idea/
-*.sublime-*
-
-## Loglar
-*.log
-
-## Python / uv
-__pycache__/
-*.pyc
-.state_cache
-
-## Virtual environments
-.venv/
-venv/
-
-## Ortam değişkenleri
-.env
+.#*
