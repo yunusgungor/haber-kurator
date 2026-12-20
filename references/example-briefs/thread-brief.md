@@ -1,6 +1,6 @@
 # Örnek Brief — Bülten Formatı
 
-> Farklı formatlar için örnek brief'ler. Bunları参考 alarak kendi brief'lerini yaz.
+> Farklı formatlar için örnek brief'ler. Bunları alarak kendi brief'lerini yaz.
 
 ---
 
