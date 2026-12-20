@@ -141,3 +141,5 @@ $RECYCLE.BIN/
 *.swo
 *~
 .#*
+.metodoloji/
+docs/config.user.toml

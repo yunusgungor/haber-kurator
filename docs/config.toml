@@ -1,0 +1,13 @@
+# Project config layer (resolve_config.py layer 3, canonical "Option A").
+# Project values override the plugin defaults.
+[core]
+project_name = "haber-kurator"
+document_output_language = "Turkish"
+communication_language = "Turkish"
+
+# Opt-in advisory semantic review (docs/JEV.md). Off by default; enabling it
+# sends artifact text to api.typesafe.ai, so it is a per-project consent.
+[jev]
+enabled = false
+egress = "off"
+surfaces = []
