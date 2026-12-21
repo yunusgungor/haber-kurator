@@ -17,7 +17,15 @@ _PKG_ROOT = _os.path.dirname(_os.path.abspath(__file__))
 if _PKG_ROOT not in _sys.path:
     _sys.path.insert(0, _PKG_ROOT)
 
-from .plugin_registry import register, VERSION  # noqa: E402
+from haber_kurator.modules.models import VERSION  # noqa: E402
+
+if __package__:
+    from .plugin_registry import register  # noqa: E402
+else:
+    # pytest imports the repo root as a top-level module while collecting tests;
+    # Hermes always loads this file as a package.
+    def register(ctx):
+        raise RuntimeError("Haber-Kuratör plugin yalnızca paket olarak yüklenebilir")
 
 __all__ = ["register", "VERSION"]
 __version__ = VERSION

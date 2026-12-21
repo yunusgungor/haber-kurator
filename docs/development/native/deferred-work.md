@@ -31,3 +31,10 @@ severity: <critical | high | medium | low>
 reason: <why this was deferred rather than done now, one or two sentences>
 status: open
 ```
+
+### DW-2: CI paketlenmiş plugin yüklemesini doğrulamıyor
+
+origin: code review of 4-1-repair-test-suite-and-ci.md, 2026-12-21
+location: uv.lock:203; pyproject.toml:24-29; .github/workflows/ci.yml
+reason: Proje virtual=.; kök modüller setuptools paketine dahil değil. Paketleme tasarımı S-001 kapsamı dışında, önceden var olan durum.
+status: open

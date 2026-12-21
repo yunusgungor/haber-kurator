@@ -2,7 +2,7 @@
 name = "haber-kurator"
 version = "3.1.0"
 description = "AI-Augmented News Production System — Haber Kuratör Plugin for Hermes Agent"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
 
 dependencies = [
@@ -23,3 +23,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["haber_kurator*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

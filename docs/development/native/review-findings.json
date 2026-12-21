@@ -1,0 +1,157 @@
+{
+  "schema": "metodoloji.findings/v1",
+  "review_id": "S-001-code-review-2026-12-21",
+  "review_mode": "full",
+  "findings": [
+    {
+      "id": 1,
+      "source": "blind",
+      "title": "Kök __init__.py paket-koruması gereksiz / yorum yanıltıcı",
+      "detail": "Blind Hunter collect-only sırasında kök modülün yüklenmediğini gözlemledi; ancak gerçek pytest çalıştırması setup aşamasında kök __init__.py'i import edip göreli import hatası veriyordu (guard öncesi 110 error). Koruma gerekli; bulgu yanlış pozitif.",
+      "location": "__init__.py:20-28",
+      "category": "correctness",
+      "triage_severity": "low",
+      "route": "dismiss"
+    },
+    {
+      "id": 2,
+      "source": "blind",
+      "title": "Paket olarak plugin yükleme için regresyon testi yok",
+      "detail": "Kök __init__.py paket dalı ve register çağrılabilirliği için test yok; loader değişiklikleri sessizce RuntimeError dalına düşebilir. hermetic spec_from_file_location testi eklenecek.",
+      "location": "__init__.py:20-28; tests/",
+      "category": "test-coverage",
+      "triage_severity": "medium",
+      "route": "patch"
+    },
+    {
+      "id": 3,
+      "source": "blind",
+      "title": "CI paketlenmiş plugin yüklemesini doğrulamıyor",
+      "detail": "Proje virtual=.; kök modüller setuptools paketine dahil değil; CI yalnızca pytest çalıştırıyor. Paketleme tasarımı S-001 kapsamı dışında, önceden var olan durum.",
+      "location": "uv.lock:203; pyproject.toml:24-29; .github/workflows/ci.yml",
+      "category": "ci",
+      "triage_severity": "low",
+      "route": "defer"
+    },
+    {
+      "id": 4,
+      "source": "blind",
+      "title": "conftest.py docstring'i kurulumla çelişiyor; import sözleşimi kırılgan",
+      "detail": "tests/conftest.py 'uv pip install -e .' diyor ama proje virtual ve import pythonpath ile sağlanıyor. Docstring güncellenecek ve repo kökü sys.path'e açıkça eklenecek.",
+      "location": "tests/conftest.py:1; pyproject.toml:27-29",
+      "category": "maintainability",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 5,
+      "source": "blind",
+      "title": "CI uv sync lock dosyasını zorlamıyor",
+      "detail": "ci.yml 'uv sync --extra dev' commit'li uv.lock'u doğrulamadan yeniden çözümleyebilir; '--locked' eklenmeli.",
+      "location": ".github/workflows/ci.yml:22-23",
+      "category": "ci",
+      "triage_severity": "medium",
+      "route": "patch"
+    },
+    {
+      "id": 6,
+      "source": "blind",
+      "title": "CI iş akışında minimum token izni yok",
+      "detail": "permissions: contents: read eklenmeli.",
+      "location": ".github/workflows/ci.yml:1-14",
+      "category": "security",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 7,
+      "source": "blind",
+      "title": "actions/setup-python@v5 major tag'e sabit",
+      "detail": "Mevcut tüm action'lar major tag kullanıyor; çevrimdışı ortamda SHA doğrulanamaz.",
+      "location": ".github/workflows/ci.yml:16-18",
+      "category": "supply-chain",
+      "triage_severity": "low",
+      "route": "dismiss"
+    },
+    {
+      "id": 8,
+      "source": "blind",
+      "title": "CI job'ında timeout-minutes yok",
+      "detail": "Asılı test runner'ı varsayılan limite kadar işgal eder; timeout-minutes: 15 eklenmeli.",
+      "location": ".github/workflows/ci.yml:9-25",
+      "category": "ci",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 9,
+      "source": "blind",
+      "title": "Push tetikleyicisi yalnızca master ile sınırlı",
+      "detail": "AC-003 tetiklendiğinde çalışmasını söyler; PR tetikleyicisi diğer branch'leri kapsar, master push korunur. Sorun değil.",
+      "location": ".github/workflows/ci.yml:3-6",
+      "category": "ci",
+      "triage_severity": "low",
+      "route": "dismiss"
+    },
+    {
+      "id": 10,
+      "source": "blind",
+      "title": "Python 3.12 pini üç yerde tekrarlanıyor",
+      "detail": "AC-002 üç yerin de 3.12 pinlemesini istiyor; bilinçli tekrar kabul edildi.",
+      "location": "pyproject.toml:5; .python-version:1; .github/workflows/ci.yml:13",
+      "category": "maintainability",
+      "triage_severity": "low",
+      "route": "dismiss"
+    },
+    {
+      "id": 11,
+      "source": "blind",
+      "title": "__init__.py iki dalda VERSION'ı farklı modülden türetiyor",
+      "detail": "Tek kaynak haber_kurator.modules.models.VERSION kullanılacak; paket dalı yalnızca register import edecek.",
+      "location": "__init__.py:20-25",
+      "category": "maintainability",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 12,
+      "source": "auditor",
+      "title": "QR tablosu DoD-001..DoD-003 için sonuç içermiyor",
+      "detail": "Native story QR tablosu ve QR Summary hâlâ pending; QR-001 yazılırken DoD-001..004 sonuçları işlenecek.",
+      "location": "docs/development/native/4-1-repair-test-suite-and-ci.md:147-155",
+      "category": "qr",
+      "triage_severity": "medium",
+      "route": "patch"
+    },
+    {
+      "id": 13,
+      "source": "auditor",
+      "title": "QR-001 oluşturulmamış; DoD-004 ve STRUCT-003 ratification bekliyor",
+      "detail": "docs/quality/QR-001.md oluşturulacak, STRUCT-003 Reviewed-By: QR-001 doldurulacak, DoD-004 tamamlanacak.",
+      "location": "docs/development/stories/S-001.md:86; docs/development/structural/STRUCT-003.md:7",
+      "category": "qr",
+      "triage_severity": "medium",
+      "route": "patch"
+    },
+    {
+      "id": 14,
+      "source": "auditor",
+      "title": "S-001.md methodology kaydı native spec ile senkron değil",
+      "detail": "S-001.md görevleri [ ], AC'ler pending, File List boş, DoD tablosunda Verify kolonu yok; native ile senkronlanacak.",
+      "location": "docs/development/stories/S-001.md:12-42",
+      "category": "metadata",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 15,
+      "source": "auditor",
+      "title": "File List yeni planlama/kayıt dosyalarını kapsamıyor",
+      "detail": "Diff HEAD'deki docs/development/IR-001.md, SP-001.md ve docs/planning/* dosyaları File List'te yok; kayıt/planlama artefaktı olarak not edilecek.",
+      "location": "docs/development/native/4-1-repair-test-suite-and-ci.md:127-137",
+      "category": "dod",
+      "triage_severity": "low",
+      "route": "patch"
+    }
+  ]
+}
