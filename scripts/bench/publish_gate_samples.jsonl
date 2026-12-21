@@ -1,0 +1,5 @@
+{"check": "low_verification_blocked_before_run_and_memos", "ok": true, "impl": "reference"}
+{"check": "slop_reject_blocked_and_no_memos", "ok": true, "impl": "reference"}
+{"check": "hallucination_fail_blocked_and_no_memos", "ok": true, "impl": "reference"}
+{"check": "memos_failure_keeps_verified_and_calls_once", "ok": true, "impl": "reference"}
+{"check": "memos_success_publishes_after_post_with_id", "ok": true, "impl": "reference"}

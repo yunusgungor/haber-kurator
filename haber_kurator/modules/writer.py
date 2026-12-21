@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import List, Dict, Any, Optional
 
 from haber_kurator.modules.llm import call_llm_sync
+from haber_kurator.modules.models import CONFIG
 from memos_cli import load_env, post_memo
 
 logger = logging.getLogger(__name__)
@@ -273,12 +274,18 @@ class WriterMixin:
         clusters = self.cluster_stories(items)
         logger.info("✅ %d haber, %d küme", len(items), len(clusters))
 
+        results: Dict[str, Any] = {"published": 0, "skipped": 0, "blocked": 0,
+                                    "failed": 0, "articles": []}
         scored = []
         for c in sorted(clusters, key=lambda x: x.get("source_count", 0), reverse=True):
             ver = self.cross_verify_story(c)
             slug = ver.slug
 
             if (self.active_runs / slug).exists():
+                continue
+
+            if ver.verification_level.value < CONFIG["auto_publish_min_level"]:
+                results["blocked"] += 1
                 continue
 
             priority = ver.verification_level.value * 1000 + c.get("source_count", 0)
@@ -296,9 +303,6 @@ class WriterMixin:
 
         logger.info("🎯 Yayınlanacak %d haber:", len(top))
 
-        results: Dict[str, Any] = {"published": 0, "skipped": 0, "failed": 0,
-                                    "articles": []}
-
         for item in top:
             c = item["cluster"]
             slug = item["slug"]
@@ -308,7 +312,9 @@ class WriterMixin:
                         c["story_title"][:90])
             logger.info("     Level: %s, Sources: %s", level.name, item["sources"])
 
-            result = self.publish_verified_news(c, human_review=False)
+            # auto_publish owns the publish gate; create the run without the
+            # create_news_run auto-advance so `published` waits for Memos.
+            result = self.publish_verified_news(c, human_review=True)
             if result.get("status") == "exists":
                 logger.info("     ⏭️  Already exists")
                 results["skipped"] += 1
@@ -385,10 +391,33 @@ class WriterMixin:
             (self.active_runs / slug / "draft-package.md").write_text(
                 draft, encoding="utf-8")
 
-            self.update_state(slug, "published")
+            slop_gate = slop_result.get("score") == "REJECT"
+            hallucination_result = self.hallucination_check(slug)
+            hallucination_gate = not bool(hallucination_result.get("pass", False))
+            gate_report = (
+                f"# Publish Gate Report — {slug}\n\n"
+                f"- **Slop score:** {slop_result.get('score')}\n"
+                f"- **Slop findings:** {len(slop_result.get('all_findings', []))}\n"
+                f"- **Hallucination pass:** {bool(hallucination_result.get('pass', False))}\n"
+                f"- **Hallucination findings:** {hallucination_result.get('total_findings', 0)}\n"
+                f"- **Decision:** {'BLOCKED' if slop_gate or hallucination_gate else 'PASS'}\n\n"
+                f"## Slop Findings\n"
+                f"{json.dumps(slop_result.get('all_findings', []), ensure_ascii=False, indent=2)}\n\n"
+                f"## Hallucination Findings\n"
+                f"{json.dumps(hallucination_result.get('findings', []), ensure_ascii=False, indent=2)}\n"
+            )
+            (self.active_runs / slug / "publish-gate-report.md").write_text(
+                gate_report, encoding="utf-8")
+
+            if slop_gate or hallucination_gate:
+                logger.warning("     ⛔ Publish gate blocked %s", slug)
+                results["blocked"] += 1
+                time.sleep(1)
+                continue
 
             memo_id = self.post_to_memos(article)
             if memo_id:
+                self.update_state(slug, "published")
                 results["published"] += 1
                 results["articles"].append({
                     "slug": slug,
