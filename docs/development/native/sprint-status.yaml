@@ -54,9 +54,9 @@ development_status:
   1-2-publish-gate-and-state-consistency: done
   epic-1-retrospective: optional
 
-  epic-2: backlog
+  epic-2: in-progress
   2-1-date-and-freshness-normalization: backlog
-  2-2-llm-timeout-and-prompt-safety: backlog
+  2-2-llm-timeout-and-prompt-safety: done
   2-3-optional-embeddings-dependency-boundary: backlog
   epic-2-retrospective: optional
 

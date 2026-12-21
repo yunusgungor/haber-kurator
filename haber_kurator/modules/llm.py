@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 async def _call_llm_async(
     messages: List[Dict[str, str]],
     task: str = "curator",
+    timeout: int = 60,
 ) -> Optional[str]:
     """Call the Hermes auxiliary LLM in an async context.
 
@@ -32,8 +33,13 @@ async def _call_llm_async(
         logger.warning("Hermes LLM unavailable outside agent context.")
         return None
 
+    import asyncio
+
     try:
-        raw = await async_call_llm(task=task, messages=messages)
+        raw = await asyncio.wait_for(
+            async_call_llm(task=task, messages=messages),
+            timeout=timeout,
+        )
         try:
             text = raw.choices[0].message.content
         except (AttributeError, IndexError):
@@ -44,6 +50,9 @@ async def _call_llm_async(
             text = __import__("re").sub(r"^```\w*\n?", "", text)
             text = __import__("re").sub(r"\n```$", "", text)
         return text.strip().strip('"').strip("'").strip('»').strip('«')
+    except asyncio.TimeoutError:
+        logger.warning("LLM call timed out after %ss", timeout)
+        return None
     except Exception as exc:
         logger.debug("LLM call failed (%s): %s", type(exc).__name__, str(exc)[:200])
         return None
@@ -62,12 +71,15 @@ def call_llm_sync(
     import asyncio
 
     async def do_call() -> Optional[str]:
-        return await _call_llm_async(messages, task)
+        return await _call_llm_async(messages, task, timeout=timeout)
 
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     try:
-        return loop.run_until_complete(do_call())
+        return loop.run_until_complete(asyncio.wait_for(do_call(), timeout=timeout))
+    except asyncio.TimeoutError:
+        logger.warning("LLM sync call timed out after %ss", timeout)
+        return None
     finally:
         loop.close()
 
@@ -76,6 +88,7 @@ async def call_llm_with_fallback(
     messages: List[Dict[str, str]],
     llm: Any = None,
     task: str = "curator",
+    timeout: int = 60,
 ) -> Optional[str]:
     """Try an external ``llm.acomplete`` first, then fall back to Hermes.
 
@@ -84,13 +97,20 @@ async def call_llm_with_fallback(
     context (e.g. via tool call). When it's available and has ``acomplete``
     we use it directly; otherwise fall back to the Hermes auxiliary client.
     """
+    import asyncio
+
     if llm is not None and hasattr(llm, "acomplete"):
         try:
-            response = await llm.acomplete(messages)
+            response = await asyncio.wait_for(
+                llm.acomplete(messages), timeout=timeout
+            )
             text = response.text
             if text:
                 return text.strip()
+        except asyncio.TimeoutError:
+            logger.warning("LLM acompletion timed out after %ss", timeout)
+            return None
         except Exception as exc:
             logger.debug("llm.acomplete fallback: %s", str(exc)[:200])
 
-    return await _call_llm_async(messages, task)
+    return await _call_llm_async(messages, task, timeout=timeout)

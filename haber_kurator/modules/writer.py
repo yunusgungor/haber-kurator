@@ -73,9 +73,16 @@ class WriterMixin:
         user = f"Translate this news headline to Turkish:\n\nOriginal: {text}\nTurkish:"
         return self._call_llm(system, user) or text
 
+    @staticmethod
+    def _turkish_current_date() -> str:
+        months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+                  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+        now = datetime.now()
+        return f"{now.day} {months[now.month - 1]} {now.year}"
+
     def _generate_turkish_summary(self, cluster: dict) -> Optional[str]:
         """Generate a full Turkish news article from a story cluster using LLM."""
-        current_date = datetime.now().strftime("%B %Y")
+        current_date = self._turkish_current_date()
         title = cluster["story_title"]
         items = cluster["items"]
         sources = list(set(cluster["sources"]))
@@ -87,10 +94,7 @@ class WriterMixin:
         system = (
             "You are a professional Turkish news editor for a respected news agency. "
             f"Current date: {current_date}. "
-            "IMPORTANT: Use current political context. "
-            "As of May 2026, Donald Trump is the current/incumbent US President "
-            "(re-elected in 2025). "
-            "Do NOT refer to him as 'former president' or 'eski başkan'.\n\n"
+            "Do not assert political or historical facts that are not in the sources.\n\n"
             "Write a concise news article in Turkish based on the verified sources below.\n\n"
             "FORMAT (use exactly these section headers):\n"
             "[Özet]\n"

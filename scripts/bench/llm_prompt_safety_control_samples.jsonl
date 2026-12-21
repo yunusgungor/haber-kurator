@@ -1,0 +1,5 @@
+{"check": "sync_timeout_returns_none", "ok": false, "impl": "reference"}
+{"check": "async_timeout_returns_none", "ok": false, "impl": "reference"}
+{"check": "prompt_has_no_hardcoded_political_claim", "ok": false, "impl": "reference"}
+{"check": "prompt_date_is_turkish", "ok": false, "impl": "reference"}
+{"check": "rss_and_atom_are_cleaned_and_bounded", "ok": false, "impl": "reference"}

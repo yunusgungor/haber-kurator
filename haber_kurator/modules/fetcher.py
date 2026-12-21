@@ -293,7 +293,7 @@ class FetcherMixin:
 
                 if title:
                     items.append(FetchedNewsItem(
-                        title=title,
+                        title=self._clean_html(title)[:300],
                         url=link or source.base_url,
                         source_name=source.name,
                         source_tier=source.tier,
@@ -311,10 +311,10 @@ class FetcherMixin:
                     published_el = entry.find(f"{ATOM_NS}published")
                     summary_el = entry.find(f"{ATOM_NS}summary")
 
-                    title = t_el.text.strip() if t_el is not None and t_el.text else ""
+                    title = self._clean_html(t_el.text.strip())[:300] if t_el is not None and t_el.text else ""
                     link = link_el.get("href", "") if link_el is not None else ""
                     pub_date = published_el.text.strip() if published_el is not None and published_el.text else ""
-                    summary = summary_el.text.strip()[:300] if summary_el is not None and summary_el.text else ""
+                    summary = self._clean_html(summary_el.text.strip())[:300] if summary_el is not None and summary_el.text else ""
 
                     if title:
                         items.append(FetchedNewsItem(
@@ -420,10 +420,15 @@ class FetcherMixin:
 
 
     def _clean_html(self, text: str) -> str:
-        """Strip HTML tags from text."""
+        """Strip HTML, script/style blocks, and decode entities safely."""
         if not text:
             return ""
-        clean = re.sub(r'<[^>]+>', ' ', text)
+        import html as html_lib
+        clean = re.sub(r'(?is)<script\b[^>]*>.*?</script>', ' ', text)
+        clean = re.sub(r'(?is)<style\b[^>]*>.*?</style>', ' ', clean)
+        clean = re.sub(r'<[^>]+>', ' ', clean)
+        clean = html_lib.unescape(clean)
+        clean = re.sub(r'<[^>]+>', ' ', clean)
         clean = re.sub(r'\s+', ' ', clean).strip()
         return clean
 
