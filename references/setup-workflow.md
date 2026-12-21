@@ -28,7 +28,7 @@
 
 - Haber-Kuratör plugin'i Hermes Agent'ın built-in plugin'i (`/opt/hermes/plugins/haber-kurator/`)
 - Git repo sağlam: `yunusgungor/haber-kurator.git` (branch: `beta`)
-- Python 3.11+ (venv)
+- Python 3.12+ (venv)
 
 ```bash
 # Plugin konumunu doğrula — iki olası path:

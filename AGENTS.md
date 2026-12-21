@@ -6,7 +6,7 @@
 
 - **Kaynak:** Memos Küratörü — Tarafsız Haber ve Bilgi Akışı
 - **Lisans:** MIT
-- **Versiyon:** v2.4.0
+- **Versiyon:** v3.1.0
 - **Tür:** General Plugin (standalone)
 
 ---
@@ -20,15 +20,16 @@ Haber-Kuratör, Hermes'in **General Plugin** sistemi üzerine inşa edilmiştir:
 ```
 ~/.hermes/plugins/haber-kurator/
 ├── __init__.py              # register(ctx) - plugin kayıt
+├── plugin_registry.py       # register(ctx), tool/hook/CLI kaydı
 ├── cli.py                   # CLI komutları (hermes haber ...)
-├── haber_kurator_core.py       # Ana mantık (HaberKuratorCore sınıfı)
+├── haber_kurator_core.py    # Ana sınıf + slop sabitleri (mixin birleştirme)
+├── haber_kurator/modules/   # Mixin modülleri (fetcher, scanner, writer, state_machine, llm, models)
 ├── plugin.yaml              # Plugin manifesti
 ├── SKILL.md                 # Hermes Skill tanımı
 ├── strategy/                # İnsan tarafından düzenlenen (positioning, audience, pillars)
 ├── voice/                   # Üslup kuralları + slop kontrolü
 ├── stores/                  # Ham malzeme deposu (inbox, workboard, ideas, hooks, proof)
 ├── runs/                    # Her içerik objesi = bir run folder
-├── modules/                 # Writer agent yapılandırması
 ├── workflows/              # Playbook'lar
 └── references/             # Referans dokümanlar
 ```
@@ -64,14 +65,14 @@ Haber-Kuratör şu Hermes API'lerini kullanır:
 Her test öncesi şu kod çalıştırılmalıdır:
 
 ```bash
-hermes_home = /usr/local/lib/hermes-agent
-cp haber-kurator $hermes_home/plugins/haber-kurator
-.\stress_test.ps1
+hermes_home=/usr/local/lib/hermes-agent
+cp -r . "$hermes_home/plugins/haber-kurator"
+uv run pytest
 ```
 
-### Stress Test Script
+### Eski Stress Test Script (kaldırıldı)
 
-`stress_test.ps1` — Tüm kombinasyonları test eder:
+`scripts/stress_test.sh` kaldırılmış API sembollerine başvurduğu için kaldırıldı; doğrulama `uv run pytest` ile yapılır. Aşağıdaki senaryo tablosu yalnızca tarihsel referanstır:
 
 | Adım | Test |
 |------|------|
@@ -215,7 +216,7 @@ hermes haber setup
 ## Sonraki Session'lar İçin Notlar
 
 1. **Test öncesi:** Her zaman plugin dosyalarını Hermes home'a kopyala
-2. **Yeni senaryo ekleme:** `stress_test.ps1`'e yeni testler ekle veya manuel test yap
+2. **Yeni senaryo ekleme:** `tests/test_haber_kurator_core.py` içine pytest testi ekle
 3. **Bug bulma:** `haber_kurator_core.py`'deki mantığı kontrol et
 4. **Düzeltme sonrası:** Mutlaka Hermes'e kopyala ve test et
 5. **UTF-8:** Herhangi bir encoding issue'da `encoding="utf-8"` kontrol et

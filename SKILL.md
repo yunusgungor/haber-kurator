@@ -1,6 +1,6 @@
 ---
 name: haber-kurator
-description: "News Verification Engine v3.1.0 — Simplified news-only architecture. Multi-source fetch → cross-verify → publish → correct. Powered by Reuters, AP, AFP, BBC with 4-tier credibility and 8-state lifecycle."
+description: "News Verification Engine v3.1.0 — Simplified news-only architecture. Multi-source fetch → cross-verify → publish → correct. Powered by Reuters, AP, AFP, BBC with 4-tier credibility and 5-state lifecycle."
 version: 3.1.0
 category: productivity
 author: "Memos Küratörü"
@@ -103,12 +103,12 @@ All non-news features (ORIGINAL, REPURPOSE, REWRITE, RESEARCH+IDEATE routes, ide
 The following bugs were fixed in the v3.1.0 maintenance pass:
 
 ### P0 — archive_run Checks Non-Existent `learned` State (May 2026 E2E)
-- `archive_run()` checked `state != "learned"` but "learned" is NOT in the 8-state `STATE_LIFECYCLE` — a legacy Content-OS leftover from pre-v3.1.0. Valid pre-archive states are `published` and `retracted` (derived from STATE_TRANSITIONS where "archived" is a target).
+- `archive_run()` checked `state != "learned"` but "learned" is NOT in the 5-state `STATE_LIFECYCLE` — a legacy Content-OS leftover from pre-v3.1.0. Valid pre-archive states are `published` and `retracted` (derived from STATE_TRANSITIONS where "archived" is a target).
 - **Fix:** derive valid pre-archive states dynamically from STATE_TRANSITIONS: `valid_pre_archive = [s for s, targets in STATE_TRANSITIONS.items() if "archived" in targets]`. This auto-adapts to future lifecycle changes without hardcoded state strings.
 - **Pitfall:** After any lifecycle refactor, grep for ALL hardcoded state strings — not just in STATE_LIFECYCLE, but in `archive_run()`, `generate_brief()`, `run_verifier()`, and any method that checks state by name. Legacy state names silently break operations.
 
 ### P0 — Orphan State References
-- `generate_brief()` was setting `"brief_ready"` state and `run_verifier()` was setting `"verification"` — neither exists in the 8-state `STATE_LIFECYCLE`. Fixed: `generate_brief` → current-state guard, `run_verifier` keeps current state.
+- `generate_brief()` was setting `"brief_ready"` state and `run_verifier()` was setting `"verification"` — neither exists in the 5-state `STATE_LIFECYCLE`. Fixed: `generate_brief` → current-state guard, `run_verifier` keeps current state.
 - **Grep pitfall:** After removing states from STATE_LIFECYCLE, grep for those state NAMES across ALL files.
 
 ### P0 — Archive AttributeError
@@ -195,20 +195,18 @@ auto_publish()        ← WriterAgent → Memos publish
 hallucination_check() ← Automated hallucination guard before publish
 ```
 
-## 8-State Lifecycle
+## 5-State Lifecycle
 
 ```
-captured ──► fact_checking ──► cross_verified ──► published ──► correction_needed ──► corrected ──► archived
-  ▲               ▲                  │                 │                                  │
-  └───────────────┘                  │                 └────► archived                    │
-                     (revert paths)  │                 (direct archive)                   │
-                                     └────► published ──► correction_needed ──► retracted ──┘
-                                     (re-publish after fix)
+captured ──► verified ──► published ──► corrected ──► archived
+                ▲             │             │
+                └─────────────┴─────────────┘
+                  (geri dönüş / yeniden yayın)
 ```
 
-State geçişleri `STATE_TRANSITIONS` sözlüğünde tanımlıdır. Her `update_state()` çağrısı geçişi doğrular. State cache: SQLite (`.state_cache/state.db`).
+State geçişleri `STATE_TRANSITIONS` sözlüğünde tanımlıdır. Her `update_state()` çağrısı geçişi doğrular. State cache: SQLite (`.state_cache/state.db`). Eski durum adları `STATE_ALIAS_MAP` ile eşlenir.
 
-**Pre-archive states:** published, retracted.
+**Pre-archive states:** published, corrected (derived dynamically from STATE_TRANSITIONS).
 
 ## CLI Komutları (News Only)
 
@@ -294,7 +292,7 @@ KAYNAKLAR ──► TOPLAMA ──► KÜMELEME ──► ÇAPRAZ DOĞRULAMA ─
 
 ## 📡 Kaynak Güvenilirlik Kademeleri
 
-Sistem, her haber kaynağını 4 kademede sınıflandırır (v3.1.0: 38 kaynak):
+Sistem, her haber kaynağını 4 kademede sınıflandırır (v3.1.0: 36 kaynak):
 
 | Kademe | Açıklama | Örnekler | Doğrulama Etkisi |
 |--------|----------|---------|------------------|
@@ -397,21 +395,19 @@ Yayın sonrası hata tespit edilirse:
 
 ---
 
-## 📋 State Makinesi — 8 Aşama (News Only)
+## 📋 State Makinesi — 5 Aşama (News Only)
 
 ```
-captured ──► fact_checking ──► cross_verified ──► published ──► correction_needed ──► corrected ──► archived
-  ▲               ▲                  │                 │                                  │
-  └───────────────┘                  │                 └────► archived                    │
-                     (revert paths)  │                 (direct archive)                   │
-                                     └────► published ──► correction_needed ──► retracted ──┘
-                                     (re-publish after fix)
+captured ──► verified ──► published ──► corrected ──► archived
+                ▲             │             │
+                └─────────────┴─────────────┘
+                  (geri dönüş / yeniden yayın)
 ```
 
 State geçişleri `STATE_TRANSITIONS` sözlüğünde tanımlıdır. Her `update_state()` çağrısı geçişi doğrular.
-State cache: SQLite (`.state_cache/state.db`).
+State cache: SQLite (`.state_cache/state.db`). Eski durum adları `STATE_ALIAS_MAP` ile eşlenir.
 
-**Pre-archive states:** published, retracted (derived dynamically from STATE_TRANSITIONS).
+**Pre-archive states:** published, corrected (derived dynamically from STATE_TRANSITIONS).
 
 ---
 
@@ -420,7 +416,7 @@ State cache: SQLite (`.state_cache/state.db`).
 ```
 haber-kurator/
 ├── __init__.py               🔌 Plugin kayıt (tools, hooks, CLI, slash)
-├── haber_kurator_core.py     ⭐ Ana motor (42 kaynak tanımlı, 37 aktif, doğrulama, 8-state, 122 slop pattern)
+├── haber_kurator_core.py     ⭐ Ana motor (42 kaynak tanımlı, 37 aktif, doğrulama, 5-state, 122 slop pattern)
 ├── writer_agent.py           🤖 Writer Agent (otomatik haber üretimi + yayın)
 ├── memos_cli.py              📤 Memos API istemcisi
 ├── cli.py                    📋 CLI komut ağacı

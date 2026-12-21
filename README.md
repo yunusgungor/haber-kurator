@@ -1,6 +1,6 @@
 # Haber Kuratör v3.1.0 — News Verification Engine
 
-> **Çok kaynaklı haber doğrulama sistemi.** Dünyanın önde gelen 40+ güvenilir kaynağından haber çeker, çapraz doğrular ve Memos platformunda yayınlar.
+> **Çok kaynaklı haber doğrulama sistemi.** Dünyanın önde gelen 36 güvenilir kaynağından haber çeker, çapraz doğrular ve Memos platformunda yayınlar.
 >
 > Hermes Agent plugin'i olarak çalışır. Kaynak: Memos Küratörü.
 
@@ -8,7 +8,7 @@
 
 ## 🎯 Ne İşe Yarar?
 
-- **📡 Haber Toplama** — 40+ kaynaktan RSS beslemesi çeker (Reuters, AP, AFP, BBC, Bloomberg, AA, T24, Webrazzi...)
+- **📡 Haber Toplama** — 36 kaynaktan RSS beslemesi çeker (Reuters, AP, AFP, BBC, Bloomberg, AA, T24, Webrazzi...)
 - **🔍 Çapraz Doğrulama** — Aynı haberi 2+ bağımsız kaynakta karşılaştırır, doğruluk seviyesi belirler
 - **🤖 Writer Agent** — Doğrulanmış haberleri Türkçe `[Özet]-[Detaylar]-[Kaynak]` formatında otomatik üretir
 - **📤 Otomatik Yayın** — Memos API'sine bağlanır, haberleri otomatik yayınlar
@@ -23,7 +23,7 @@
 
 ```bash
 # 1. Haberleri çek ve doğrula
-hermes haber fetch                    # 40+ kaynaktan haber topla
+hermes haber fetch                    # 36 kaynaktan haber topla
 hermes haber verify                   # Kümele + çapraz doğrula
 
 # 2. Writer Agent ile otomatik yayınla
@@ -125,15 +125,13 @@ T24         ─┤                     ▲
 
 ---
 
-## 🔄 8-State News Lifecycle
+## 🔄 5-State News Lifecycle
 
 ```
-captured → fact_checking → cross_verified → published
-                                               │
-                          ┌────────────────────┘
-                          ▼
-              correction_needed → corrected → archived
-                               ↘ retracted ↗
+captured → verified → published → corrected → archived
+             ▲            │           │
+             └────────────┴───────────┘
+               (geri dönüş / yeniden yayın)
 ```
 
 Her state geçişi `STATE_TRANSITIONS` sözlüğünde tanımlıdır ve `update_state()` ile doğrulanır.
@@ -145,7 +143,7 @@ Her state geçişi `STATE_TRANSITIONS` sözlüğünde tanımlıdır ve `update_s
 - **120+ slop pattern** (Tier 1: 45, Tier 2: 32, Tier 3: 31, Bonus: 14) — AI kokusu tespiti
 - **Halüsinasyon taraması** — Kaynaksız istatistik, uydurma alıntı, spekülasyon tespiti (URL'lerdeki sayılar false positive olarak algılanmaz)
 - **Türkçe/İngilizce çapraz dil kümeleme** — 50+ eşleştirme kuralı
-- **8-state lifecycle** — Her haberin durumu JSON cache'te takip edilir
+- **5-state lifecycle** — Her haberin durumu SQLite state cache'te takip edilir
 - **State cache persistence** — Plugin reload sonrası state kaybı yaşanmaz
 
 ---
@@ -173,7 +171,7 @@ hermes cron create --schedule "0 */2 * * *" \
 ```
 haber-kurator/
 ├── __init__.py               🔌 Plugin kayıt (tools, hooks, CLI, slash)
-├── haber_kurator_core.py     ⭐ Ana motor (40+ kaynak, doğrulama, 8-state)
+├── haber_kurator_core.py     ⭐ Ana motor (36 kaynak, doğrulama, 5-state)
 ├── writer_agent.py           🤖 Writer Agent (otomatik haber üretimi + yayın)
 ├── memos_cli.py              📤 Memos API istemcisi
 ├── cli.py                    📋 CLI komut ağacı
@@ -195,7 +193,7 @@ haber-kurator/
 ## Gereksinimler
 
 - Hermes Agent
-- Python 3.11+
+- Python 3.12+
 - İnternet bağlantısı (RSS çekimi için)
 - Memos hesabı + API token (yayın için)
 

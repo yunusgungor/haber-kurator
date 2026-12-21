@@ -6,7 +6,7 @@ Complete multi-source news verification platform:
 - 4-tier source credibility system
 - Hallucination protection — Writer Agent restricted to source-attributed facts
 - Correction workflow for post-publication errors
-- 8-state lifecycle: captured → fact_checking → cross_verified → published → correction
+- 5-state lifecycle: captured → verified → published → corrected → archived
 
 Registers tools, hooks, slash commands, and CLI for the Haber Kuratör workflow.
 """
@@ -19,10 +19,11 @@ import sys as __sys
 
 from .haber_kurator_core import HaberKuratorCore, tool_haber_kurator_manager, tool_haber_kurator_retriever
 from .cli import register_cli
+from haber_kurator.modules.models import VERSION as _MODELS_VERSION
 
 logger = logging.getLogger(__name__)
 
-VERSION = "3.1.0"
+VERSION = _MODELS_VERSION
 
 # Modules to force-reload in command handlers (picks up code changes in active agent)
 _RELOAD_TARGETS = ['haber_kurator_core', 'writer_agent', 'memos_cli']
@@ -539,7 +540,7 @@ def register(ctx: Any) -> None:
         description=(
             "Haber Kuratör News Verification Engine v3.1.0.\n"
             "Multi-source news fetching → cross-verification → fact-check → publish.\n"
-            "8-state lifecycle, 4 credibility tiers.\n"
+            "5-state lifecycle, 4 credibility tiers.\n"
             "Powered by Reuters, AP, AFP, BBC, Bloomberg, WSJ and more."
         ),
     )

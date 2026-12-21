@@ -1205,7 +1205,7 @@ class FetcherMixin:
         slug = result["slug"]
 
         # Auto-advance to published if highly verified and no human review
-        if verification_level >= 2 and not human_review:
+        if verification_level >= CONFIG["auto_publish_min_level"] and not human_review:
             self.update_state(slug, "published")
             result["auto_advanced"] = True
 

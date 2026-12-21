@@ -72,6 +72,7 @@ def _env_float_list(key: str, default: list) -> list:
 CONFIG = {
     "version": VERSION,
     "min_verification_level": int(os.getenv("HABER_MIN_VERIFICATION_LEVEL", "1")),
+    "auto_publish_min_level": int(os.getenv("HABER_AUTO_PUBLISH_MIN_LEVEL", "2")),
     "rss_timeout": int(os.getenv("HABER_RSS_TIMEOUT", "5")),
     "rss_delay": float(os.getenv("HABER_RSS_DELAY", "0.3")),
     "rss_max_workers": int(os.getenv("HABER_RSS_MAX_WORKERS", "8")),
@@ -233,7 +234,7 @@ class CrossVerificationResult:
 
 
 # ══════════════════════════════════════════════════════════════
-# NEWS SOURCES (embedded fallback + loader)
+# NEWS SOURCES (JSON loader)
 # ══════════════════════════════════════════════════════════════
 
 NEWS_SOURCES: Dict[str, NewsSource] = {}

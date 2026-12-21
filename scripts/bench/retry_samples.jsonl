@@ -1,0 +1,7 @@
+{"check": "http_500_then_ok", "ok": true, "impl": "reference"}
+{"check": "http_429_then_ok", "ok": true, "impl": "reference"}
+{"check": "network_patch_then_ok", "ok": true, "impl": "reference"}
+{"check": "http_400_no_retry", "ok": true, "impl": "reference"}
+{"check": "http_401_no_retry", "ok": true, "impl": "reference"}
+{"check": "post_timeout_no_retry", "ok": true, "impl": "reference"}
+{"check": "max_attempts_three", "ok": true, "impl": "reference"}

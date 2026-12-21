@@ -1,6 +1,6 @@
 # Master Avoid-Slop — 106 Pattern (Haber & Memos Odaklı)
 
-> Haber Kuratör v2.4.0 — Doğrudan `haber_kurator_core.py` regex pattern'lerinden çıkarılmıştır.
+> Haber Kuratör v3.1.0 — Doğrudan `haber_kurator_core.py` regex pattern'lerinden çıkarılmıştır.
 > **Yeni Konsept Notu:** Bu sistem artık doğrudan ve tarafsız "Haber/Memos" paylaşımı için yapılandırılmıştır.
 > İngilizce AI kalıplarının Türkçe karşılıklarından (Örn: "game-changing" -> "ezber bozan", "oyun değiştirici") kesinlikle kaçının. Haber metni tamamen objektif olmalıdır.
 >
