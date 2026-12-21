@@ -52,7 +52,7 @@ development_status:
   epic-1: done
   1-1-memos-publish-bridge: done
   1-2-publish-gate-and-state-consistency: done
-  epic-1-retrospective: optional
+  epic-1-retrospective: done
 
   epic-2: in-progress
   2-1-date-and-freshness-normalization: backlog
