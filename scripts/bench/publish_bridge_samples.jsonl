@@ -1,0 +1,4 @@
+{"check": "writer_calls_post_memo_and_returns_id", "ok": true, "impl": "reference"}
+{"check": "missing_memo_name_is_error", "ok": true, "impl": "reference"}
+{"check": "process_environment_wins_and_missing_values_load", "ok": true, "impl": "reference"}
+{"check": "memo_id_is_last_name_segment", "ok": true, "impl": "reference"}

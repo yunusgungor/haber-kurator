@@ -27,7 +27,7 @@ def load_env():
                 line = line.strip()
                 if line and not line.startswith('#') and '=' in line:
                     key, val = line.split('=', 1)
-                    os.environ[key.strip()] = val.strip().strip("'\"")
+                    os.environ.setdefault(key.strip(), val.strip().strip("'\""))
 
 
 def _get_url_token():
@@ -93,9 +93,14 @@ def post_memo(content, tags=None, visibility="PUBLIC"):
     payload = {"content": content, "visibility": visibility}
     try:
         result = _api_request("POST", "", payload)
-        memo_name = result.get("name", "Unknown")
+        memo_name = result.get("name")
+        if not memo_name:
+            raise RuntimeError("Memos API response did not include a memo name")
+        memo_id = memo_name.rsplit("/", 1)[-1]
+        if not memo_id:
+            raise RuntimeError("Memos API response did not include a valid memo ID")
         print(f"Success! Memo published. ID: {memo_name}")
-        return True
+        return memo_id
     except RuntimeError:
         raise
     except Exception as e:

@@ -9,16 +9,15 @@ articles from verified story clusters and publishes them to Memos.
 
 import json
 import logging
-import os
 import re
 import time
 import urllib.request
 import urllib.error
 from datetime import datetime
-from pathlib import Path
 from typing import List, Dict, Any, Optional
 
 from haber_kurator.modules.llm import call_llm_sync
+from memos_cli import load_env, post_memo
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +37,10 @@ class WriterMixin:
     """Mixin providing Turkish news article generation and Memos publishing."""
 
     _llm_available: bool = False
+
+    def _load_env(self):
+        """Keep the compatibility entry point while using the shared loader."""
+        load_env()
 
     def set_llm(self, available: bool = True):
         """Mark that Hermes Agent LLM is available for Turkish content generation."""
@@ -117,16 +120,6 @@ class WriterMixin:
         if article and ("[Özet]" in article or "Özet" in article[:100]):
             return article
         return None
-
-    def _load_env(self):
-        """Load Memos credentials from .env file."""
-        env_path = Path(__file__).parent.parent / ".env"
-        if env_path.exists():
-            for line in env_path.read_text(encoding="utf-8").split("\n"):
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, val = line.split("=", 1)
-                    os.environ[key.strip()] = val.strip().strip("'\"")
 
     def generate_news(self, cluster: dict) -> str:
         """Generate a complete news article from a verified story cluster.
@@ -245,15 +238,11 @@ class WriterMixin:
     def post_to_memos(self, content: str, tags: str = "") -> Optional[str]:
         """Post content to Memos API; return memo_id on success."""
         try:
-            from memos_cli import create_memo
-            result = create_memo(content, tags)
-            if isinstance(result, dict):
-                memo_id = result.get("name", "")
-                if "/" in memo_id:
-                    memo_id = memo_id.split("/")[-1]
-                logger.info("  📤 Memos: %s ✅", memo_id)
-                return memo_id
-            return str(result) if result else None
+            memo_id = post_memo(content, tags)
+            if not memo_id:
+                raise RuntimeError("Memos API returned no memo ID")
+            logger.info("  📤 Memos: %s ✅", memo_id)
+            return memo_id
         except Exception as e:
             logger.warning("  📤 Memos: %s", str(e)[:60])
             return None

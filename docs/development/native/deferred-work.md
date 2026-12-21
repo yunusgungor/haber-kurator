@@ -36,5 +36,6 @@ status: open
 
 origin: code review of 4-1-repair-test-suite-and-ci.md, 2026-12-21
 location: uv.lock:203; pyproject.toml:24-29; .github/workflows/ci.yml
+severity: medium
 reason: Proje virtual=.; kök modüller setuptools paketine dahil değil. Paketleme tasarımı S-001 kapsamı dışında, önceden var olan durum.
 status: open
