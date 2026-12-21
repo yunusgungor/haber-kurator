@@ -1,14 +1,14 @@
 # Haber-Kuratör v3.1.0 — Kapsamlı Kullanım Kılavuzu
 
 > **Çok kaynaklı haber doğrulama ve yayın motoru.**
-> 40+ küresel ve Türk güvenilir kaynaktan RSS beslemeleriyle haber toplar,
+> 36 küresel ve Türk güvenilir kaynaktan RSS beslemeleriyle haber toplar,
 > aynı haberleri otomatik kümeler, 2+ bağımsız kaynakta çapraz doğrular
 > ve kaynak atıflarıyla Memos platformuna yayınlar.
 
 **Yazar:** Memos Küratörü
 **Lisans:** MIT
 **Versiyon:** 3.1.0
-**Teknolojiler:** Python 3.11+, Hermes Agent Plugin Sistemi, RSS/Atom XML, Memos REST API
+**Teknolojiler:** Python 3.12+, Hermes Agent Plugin Sistemi, RSS/Atom XML, Memos REST API
 
 ---
 
@@ -21,7 +21,7 @@
 5. [Kaynak Güvenilirlik Sistemi](#5-kaynak-güvenilirlik-sistemi)
 6. [Çapraz Doğrulama Algoritması](#6-çapraz-doğrulama-algoritması)
 7. [Kümeleme ve Çapraz Dil Desteği](#7-kümeleme-ve-çapraz-dil-desteği)
-8. [8-State News Lifecycle](#8-8-state-news-lifecycle)
+8. [5-State News Lifecycle](#8-5-state-news-lifecycle)
 9. [Halüsinasyon Koruması](#9-halüsinasyon-koruması)
 10. [120+ Slop Tespit Kalıbı](#10-120-slop-tespit-kalıbı)
 11. [Writer Agent ve Otomatik Haber Üretimi](#11-writer-agent-ve-otomatik-haber-üretimi)
@@ -42,7 +42,7 @@
                     KAYNAK KATMANI (Source Layer)
                     ┌──────────────────────────────────────────┐
                     │  Tier 0: Reuters, AP, AFP, BBC            │
-                    │  Tier 1: Bloomberg, WSJ, FT, NYT, AA...   │  ← 40+ kaynak
+                    │  Tier 1: Bloomberg, WSJ, FT, NYT, AA...   │  ← 36 kaynak
                     │  Tier 2: Nature, Verge, Wired, T24...    │    4 güven kademesi
                     └──────────┬───────────────────────────────┘
                                │ RSS/Atom HTTP GET
@@ -130,7 +130,7 @@ hermes_plugins.haber_kurator (namespace package)
 │   • HaberKuratorCore sınıfı   ← Tüm iş mantığı
 │   • Veri modelleri            ← NewsSource, FactClaim, FetchedNewsItem
 │   • Enum'lar                  ← SourceTier, VerificationLevel
-│   • Sabitler                  ← NEWS_SOURCES (40+ kaynak), STATE_LIFECYCLE, FULL_SLOP_TIER1/2/3/BONUS
+│   • Sabitler                  ← NEWS_SOURCES (36 kaynak), STATE_LIFECYCLE, FULL_SLOP_TIER1/2/3/BONUS
 │
 ├── cli.py                      ← CLI handler (~280 satır)
 │   • register_cli()            ← Argparse ağacı kurulumu
@@ -147,7 +147,7 @@ hermes_plugins.haber_kurator (namespace package)
 ├── plugin.yaml                 ← Plugin manifest (v3.1.0)
 │
 ├── strategy/                   ← Stratejik dokümanlar
-│   ├── source-watchlist.md     ← 40+ kaynak listesi (tier, RSS, notlar)
+│   ├── source-watchlist.md     ← 36 kaynak listesi (tier, RSS, notlar)
 │   ├── positioning.md          ← Konumlandırma cümlesi
 │   ├── audience.md             ← Hedef kitle profili
 │   └── pillars.md              ← İçerik sütunları
@@ -306,10 +306,10 @@ class VerificationLevel(Enum):
 ```python
 @dataclass
 class RunState:
-    """Her run'ın state bilgisi. JSON cache'te tutulur."""
+    """Her run'ın state bilgisi. SQLite state cache'te tutulur."""
     slug: str
     title: str = ""
-    state: str = "captured"         # 8-state lifecycle
+    state: str = "captured"         # 5-state lifecycle
     route: str = "VERIFIED"
     created: str = ""
     updated: str = ""
@@ -326,7 +326,7 @@ class RunState:
 | Bileşen | Gereksinim |
 |---------|-----------|
 | Hermes Agent | v2.x+ (plugin sistemi ile) |
-| Python | 3.11+ |
+| Python | 3.12+ |
 | Memos hesabı | API token ile |
 | Paketler | rich (CLI çıktıları için) |
 | İnternet | RSS beslemelerine erişim (TCP 80/443) |
@@ -410,7 +410,7 @@ haber-kurator/
 fetch_all_news(category=None):
 1. Filtreleme:
    - Eğer category verilmişse: sadece o kategorideki kaynakları kullan
-   - Verilmemişse: tüm kaynaklar (40+)
+   - Verilmemişse: tüm kaynaklar (36)
 
 2. RSS Çekme (sıralı):
    for each source in filtered_sources:
@@ -572,7 +572,7 @@ auto_publish(max_articles=5, category=None):
 | **SPECIALIZED** | 2 | 1 | Uzman / niş yayıncı |
 | **SUPPLEMENTARY** | 3 | 1 | Yerel / bölgesel (genişletilebilir) |
 
-### 5.2 Kaynak Listesi (40+)
+### 5.2 Kaynak Listesi (36)
 
 **Tier 0 — PRIMARY (Wire Services):**
 
@@ -752,19 +752,16 @@ if score >= 0.3:  # Aynı küme
 
 ---
 
-## 8. 8-State News Lifecycle
+## 8. 5-State News Lifecycle
 
 ### 8.1 State Tanımları ve Geçişler
 
 ```
 STATE_LIFECYCLE = [
     "captured",           # Haber sisteme ilk giriş
-    "fact_checking",      # Çapraz doğrulama devam ediyor
-    "cross_verified",     # İddialar kaynaklarda doğrulandı
+    "verified",           # İddialar kaynaklarda doğrulandı
     "published",          # Memos'a yayınlandı
-    "correction_needed",  # Hata tespit edildi (yayın sonrası)
     "corrected",          # Düzeltme yayınlandı
-    "retracted",          # Haber geri çekildi
     "archived",           # Arşivlendi
 ]
 ```
@@ -773,14 +770,11 @@ STATE_LIFECYCLE = [
 
 ```
 STATE_TRANSITIONS = {
-    "captured":           ["fact_checking"],
-    "fact_checking":      ["cross_verified", "captured"],
-    "cross_verified":     ["captured", "published"],
-    "published":          ["correction_needed", "archived"],
-    "correction_needed":  ["corrected", "retracted"],
-    "corrected":          ["archived"],
-    "retracted":          ["archived"],
-    "archived":           [],  # Terminal state
+    "captured":  ["verified"],
+    "verified":  ["captured", "verified", "published", "corrected"],
+    "published": ["corrected", "archived"],
+    "corrected": ["published", "archived"],
+    "archived":  [],  # Terminal state
 }
 ```
 
@@ -794,19 +788,11 @@ hermes haber status
 # haber_kurator_manager(action="update_state", slug="...", state="published")
 ```
 
-State cache dosyası: `.state_cache/runs_state.json`
+State cache dosyası: `.state_cache/state.db` (SQLite)
 
 ### 8.4 State-File Auto-Detection (sync_state)
 
-`sync_state(slug)` dosya varlığına göre state'i otomatik algılar:
-
-| Dosya | Tespit Edilen State |
-|-------|---------------------|
-| `correction.md` (Retraction içeriyorsa) | `retracted` |
-| `correction.md` (Correction içeriyorsa) | `corrected` |
-| `correction.md` (genel) | `correction_needed` |
-| `fact-check-report.md` | `cross_verified` |
-| Hiçbiri yoksa | `captured` |
+`sync_state(slug)` `haber-object.md` içindeki `Status` alanını okuyup state'i senkronlar (`STATE_ALIAS_MAP` ile eski adları eşler; alan yoksa `captured`). Run yoksa `unknown` döner.
 
 ---
 
@@ -1350,7 +1336,7 @@ MEDIUM/LOW haberler her zaman insan onayı gerektirir.
 ---
 
 > **Haber-Kuratör v3.1.0** — Memos Küratörü
-> 40+ kaynak, 4 güven kademesi, 8-state news lifecycle, 120+ slop kalıbı
+> 36 kaynak, 4 güven kademesi, 5-state news lifecycle, 120+ slop kalıbı
 >
 > **Dosya:** `plugins/haber-kurator/USER_GUIDE.md`
 > **Skill:** Haber-Kuratör skill'ini yükleyip `hermes haber ...` komutlarını kullanın

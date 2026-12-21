@@ -229,7 +229,7 @@ def _fake_source():
 
 
 # ============================================================
-# TEST 2: State Machine (8-State News Lifecycle)
+# TEST 2: State Machine (5-State News Lifecycle)
 # ============================================================
 
 class TestStateMachine:

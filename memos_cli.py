@@ -2,9 +2,21 @@
 import os
 import sys
 import json
+import time
 import urllib.request
 import urllib.error
 import argparse
+
+RETRY_DELAYS = (1.0, 2.0)
+MAX_ATTEMPTS = 3
+
+
+def _is_retryable(method, exc):
+    """Transient retry policy: 429/5xx always; network errors only for idempotent methods."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or 500 <= exc.code <= 599
+    # POST has no idempotency guarantee: a timeout may already have created the memo.
+    return method.upper() != "POST"
 
 
 def load_env():
@@ -53,15 +65,24 @@ def _api_request(method, endpoint, payload=None):
         "User-Agent": "Haber-Kuratör/3.1.0",
     }
     data = json.dumps(payload).encode("utf-8") if payload else None
-    req = urllib.request.Request(full_url, data=data, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=15) as response:
-            res_data = json.loads(response.read().decode("utf-8"))
-            return res_data
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{method} {endpoint} → HTTP {e.code}: {e.read().decode('utf-8', errors='replace')[:200]}")
-    except Exception as e:
-        raise RuntimeError(f"{method} {endpoint} → {str(e)[:200]}")
+    last_error = None
+    for attempt in range(MAX_ATTEMPTS):
+        req = urllib.request.Request(full_url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                res_data = json.loads(response.read().decode("utf-8"))
+                return res_data
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode('utf-8', errors='replace')[:200]
+            last_error = RuntimeError(f"{method} {endpoint} → HTTP {e.code}: {detail}")
+            if not _is_retryable(method, e) or attempt == MAX_ATTEMPTS - 1:
+                raise last_error
+        except Exception as e:
+            last_error = RuntimeError(f"{method} {endpoint} → {str(e)[:200]}")
+            if not _is_retryable(method, e) or attempt == MAX_ATTEMPTS - 1:
+                raise last_error
+        time.sleep(RETRY_DELAYS[attempt])
+    raise last_error or RuntimeError(f"{method} {endpoint} → request failed")
 
 
 def post_memo(content, tags=None, visibility="PUBLIC"):

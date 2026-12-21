@@ -118,7 +118,7 @@ class HaberKuratorCore(WriterMixin, ScannerMixin, FetcherMixin, StateMachineMixi
         self.slop_tier3 = FULL_SLOP_TIER3
         self.slop_bonus = FULL_SLOP_BONUS
 
-        # Known sources directory — try JSON first, fall back to embedded
+        # Known sources directory — loaded from sources/news_sources.json
         self.sources = _load_news_sources()
 
         self._init_stores_dirs()
