@@ -7,6 +7,7 @@ Handles: source management, RSS fetching, search, clustering,
 cross-verification, slug creation, run management.
 """
 
+import email.utils
 import json
 import logging
 import re
@@ -344,77 +345,92 @@ class FetcherMixin:
 
         return items
 
-    @staticmethod
-    def _is_fresh(published: str, max_age_hours: int = 48) -> bool:
+    _TURKISH_MONTHS = {
+        "ocak": 1, "şubat": 2, "mart": 3, "nisan": 4, "mayıs": 5, "haziran": 6,
+        "temmuz": 7, "ağustos": 8, "eylül": 9, "ekim": 10, "kasım": 11, "aralık": 12,
+    }
+
+    @classmethod
+    def _parse_published_utc(cls, published: str) -> Optional[datetime]:
+        """Parse RFC 2822, ISO-8601 or Turkish-month date to aware UTC datetime."""
+        text = published.strip()
+
+        try:
+            dt = email.utils.parsedate_to_datetime(text)
+        except (TypeError, ValueError):
+            dt = None
+        if dt is not None:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc)
+
+        iso = text[:-1] + "+00:00" if text[-1:] in ("Z", "z") else text
+        try:
+            dt = datetime.fromisoformat(iso)
+        except (ValueError, TypeError):
+            dt = None
+        if dt is not None:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc)
+
+        lowered = text.replace("İ", "i").replace("I", "ı").lower()
+        for name, month in cls._TURKISH_MONTHS.items():
+            m = re.search(
+                rf"(\d{{1,2}})\s+{name}\s+(\d{{4}})"
+                rf"(?:\s+[^\W\d_]+)?(?:\s+(\d{{1,2}}):(\d{{2}}))?",
+                lowered,
+            )
+            if m:
+                day, year = int(m.group(1)), int(m.group(2))
+                hour = int(m.group(3) or 0)
+                minute = int(m.group(4) or 0)
+                try:
+                    return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
+                except ValueError:
+                    continue
+        return None
+
+    @classmethod
+    def _is_fresh(cls, published: str, max_age_hours: int = 48) -> bool:
         """Check if a published-date string is within max_age_hours.
 
-        Parses RFC 2822 (RSS pubDate), ISO-8601 (Atom), Turkish/DMY formats.
-        Returns True if the item is fresh enough (or date is unparseable).
+        Parses RFC 2822 (RSS pubDate), ISO-8601 (Atom), and Turkish
+        month-name dates (DD Month YYYY [weekday] [HH:MM]). All comparisons
+        are normalized to UTC. Returns True if the item is fresh enough, or
+        when the date is unparseable and does not mention an old year
+        (fail-open → keep).
         """
         if not published or not published.strip():
             return True  # no date → keep (better than dropping everything)
 
         now = datetime.now(timezone.utc)
-
-        # Try RFC 2822 (e.g. "Mon, 25 Sep 2026 14:30:00 +0300")
-        try:
-            dt = datetime.strptime(published[:25], "%a, %d %b %Y %H:%M:%S")
-        except (ValueError, IndexError):
-            pass
-        else:
-            # RFC 2822 parsed without tz → assume UTC for comparison
-            return (now - dt.replace(tzinfo=timezone.utc)).total_seconds() < max_age_hours * 3600
-
-        # Try ISO-8601 (e.g. "2026-09-25T14:30:00Z" or "2026-09-25T14:30:00+03:00")
-        try:
-            dt = datetime.fromisoformat(published.rstrip("Z"))
-        except (ValueError, TypeError):
-            pass
-        else:
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+        dt = cls._parse_published_utc(published)
+        if dt is not None:
             return (now - dt).total_seconds() < max_age_hours * 3600
 
-        # Try Turkish-style (e.g. "25 Eylül 2026 Pazartesi 14:30")
-        # Fallback: just check if mentioned year is current year
-        for y in range(datetime.now().year - 2, datetime.now().year):
+        # Fallback: just check if mentioned year is in the past
+        for y in range(now.year - 2, now.year):
             if str(y) in published:
                 return False
 
         return True  # unparseable → keep
 
-    @staticmethod
-    def _is_today(published: str) -> bool:
-        """Check if a published-date string falls on the current calendar day.
+    @classmethod
+    def _is_today(cls, published: str) -> bool:
+        """Check if a published-date string falls on the current UTC calendar day.
 
-        Uses local timezone for calendar day boundary. Returns True for
-        unparseable dates (fail-open — better than dropping everything).
+        All aware timestamps are converted to UTC before taking the date.
+        Returns True for unparseable dates (fail-open — better than dropping
+        everything).
         """
         if not published or not published.strip():
             return True
 
         today = datetime.now(timezone.utc).date()
-
-        # Try RFC 2822 (e.g. "Mon, 28 Sep 2026 14:30:00 +0300")
-        try:
-            dt = datetime.strptime(published[:25], "%a, %d %b %Y %H:%M:%S")
-            return dt.replace(tzinfo=timezone.utc).date() == today
-        except (ValueError, IndexError):
-            pass
-
-        # Try ISO-8601 (e.g. "2026-09-28T14:30:00Z")
-        try:
-            dt = datetime.fromisoformat(published.rstrip("Z"))
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+        dt = cls._parse_published_utc(published)
+        if dt is not None:
             return dt.date() == today
-        except (ValueError, TypeError):
-            pass
-
-        # Try date prefix match (e.g. "2026-09-28" anywhere in the string)
-        today_str = today.isoformat()
-        if today_str in published:
-            return True
 
         return True  # unparseable → keep
 

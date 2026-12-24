@@ -1,0 +1,139 @@
+{
+  "schema": "metodoloji.findings/v1",
+  "review_id": "S-006-code-review-2026-12-24",
+  "review_mode": "full",
+  "findings": [
+    {
+      "id": 1,
+      "source": "blind+edge",
+      "title": "Türkçe ay adları büyük harf İ/I ile ayrıştırılmıyor; PAZARTESİ saati kaybediliyor",
+      "detail": "casefold() 'İ' -> 'i' + U+0307 ve ASCII 'I' -> 'i' üretirken sözlük anahtarları 'ı'/'i' kullanıyor; '25 NİSAN 2026', '25 KASIM 2026' gibi 5 ay None döner ve eski tarih fail-open True ile tazelik filtresinden geçer. Aynı nedenle '25 Eylül 2026 PAZARTESİ 14:30' saat bileşenini kaybeder. Çözüm: lowered = text.replace('İ', 'i').replace('I', 'ı').lower(); hafta günü token'ını [^\\W\\d_]+ ile sınırla. Uppercase ay testleri ekle.",
+      "location": "haber_kurator/modules/fetcher.py:376-382",
+      "category": "correctness",
+      "ac": "AC-003",
+      "triage_severity": "medium",
+      "route": "patch"
+    },
+    {
+      "id": 2,
+      "source": "edge",
+      "title": "Küçük harf z ISO-8601 soneki reddediliyor; rstrip('Z') birden çok Z kabul ediyor",
+      "detail": "RFC 3339 lowercase z'ye izin verir; '2026-12-20T10:00:00z' fromisoformat'ta başarısız olup unparseable→keep sayılır ve 4 günlük haber taze görünür. text[:-1] + '+00:00' if text[-1:] in ('Z','z') else text kullan; bu '...ZZ' gibi bozuk biçimleri de reddeder.",
+      "location": "haber_kurator/modules/fetcher.py:368",
+      "category": "correctness",
+      "ac": "AC-001",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 3,
+      "source": "edge",
+      "title": "Geçersiz gün değeri sonraki ay eşleşmelerini kesiyor",
+      "detail": "'31 Şubat 2026 25 Eylül 2026' gibi girdide ValueError return None ile döner, sonraki geçerli '25 Eylül 2026' eşleşmesi denenmez. except ValueError: continue yap ve None'u döngü sonunda döndür.",
+      "location": "haber_kurator/modules/fetcher.py:387-391",
+      "category": "correctness",
+      "ac": "AC-003",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 4,
+      "source": "blind+edge+auditor",
+      "title": "_is_today içindeki date-prefix dalı ölü kod",
+      "detail": "if today.isoformat() in published: return True dalı hemen ardından gelen return True ile aynı sonucu verir; yorum 'prefix match' izlenimini yanıltıcı biçimde bırakır. Dalı kaldır ve tek belgelenmiş fail-open return True'yu koru (davranış değişmez).",
+      "location": "haber_kurator/modules/fetcher.py:432-436",
+      "category": "maintainability",
+      "ac": "AC-002",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 5,
+      "source": "blind+edge",
+      "title": "Gelecek tarihli zaman damgaları koşulsuz taze sayılıyor",
+      "detail": "(now - dt).total_seconds() < max_age_hours * 3600 alt sınır taşımadığı için 2099 gibi gelecek tarih taze döner; saat hatası/feed tipografik hatası filtreyi atlatır. Davranış eski kodla aynı, bu değişiklik kaynaklı değil; ileride ayrı ele alınmalı.",
+      "location": "haber_kurator/modules/fetcher.py:407",
+      "category": "correctness",
+      "ac": "AC-001",
+      "triage_severity": "low",
+      "route": "defer"
+    },
+    {
+      "id": 6,
+      "source": "edge",
+      "title": "_is_today UTC gece yarısı rollover test yarışı",
+      "detail": "test_is_today_uses_utc_calendar_day_and_boundary 'today' değerini yakalayıp sonra sabit biçimlerle karşılaştırıyor; UTC tarihi test ortasında dönerse assertion flaky olur. Test başında tarih alınıp sonunda değiştiyse pytest.skip ile koruma eklenmeli veya zaman dondurulmalı.",
+      "location": "tests/test_freshness_normalization.py:42-59",
+      "category": "test-reliability",
+      "ac": "AC-002",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 7,
+      "source": "edge+auditor",
+      "title": "Türkçe tarih testi sabit '25 Eylül 2026' tarihine bağlı (saat-bağımlı)",
+      "detail": "Test 2026-09-27 öncesinde çalışırsa '25 Eylül 2026' gelecekte olup fresh döner ve başarısız olur. Yaşlı tarihi datetime.now(timezone.utc) - 60 gün üzerinden Türkçe ay adıyla dinamik üret.",
+      "location": "tests/test_freshness_normalization.py:64-65",
+      "category": "test-reliability",
+      "ac": "AC-003",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 8,
+      "source": "auditor",
+      "title": "S-006 ve native story QR/DoD metadata tutarsızlıkları",
+      "detail": "S-006 inline QR tablosu/summary (Passed 0, Pending 4) DoD-001..003 ✅ satırlarıyla çelişiyor; native QR tablosu pending ve 'next available numeric id' placeholder taşıyor; DoD-002 evidence yalnız '3 passed' (130 passed tam regresyon eksik); DoD-003 AC referansı yok; File List epics.md/sprint-status.yaml'ı içermiyor; Dev Agent Record '—' placeholder; native Dev Notes satır referansları güncel değil (~348/~387 → 394/417); DoD tablosunda Verify kolonu yok. QR-005 yazılırken kayıt ve story metadata'sı güncellenecek.",
+      "location": "docs/development/stories/S-006.md:39-58; docs/development/native/2-1-date-and-freshness-normalization.md:61-139",
+      "category": "documentation",
+      "ac": "DoD-001..DoD-004",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 9,
+      "source": "auditor",
+      "title": "_is_fresh docstring 'Turkish/DMY' ve 'unparseable→keep' fazla iddialı",
+      "detail": "Parser yalnız Türkçe ay adlı DD Month YYYY [weekday] [HH:MM] biçimini destekler (DMY noktalı biçim yok) ve eski yıl geçen metin fallback ile False döner. Docstring gerçek davranışı ve istisnasını anlatmalı. Ayrıca yıl fallback'i naive local datetime.now().year kullanıyor; aynı fonksiyondaki aware UTC 'now' değerinin yılı kullanılmalı.",
+      "location": "haber_kurator/modules/fetcher.py:397-412",
+      "category": "documentation",
+      "ac": "DoD-003",
+      "triage_severity": "low",
+      "route": "patch"
+    },
+    {
+      "id": 10,
+      "source": "auditor",
+      "title": "today_only boş/tarihsiz öğeleri fail-open tutuyor",
+      "detail": "PRD FR-04 'today_only yalnız bugünün tarihli öğeleri' derken kod boş/ayrıştırılamayan tarihlerde True döner. Bu davranış docstring'de fail-open olarak belgelenmiş ve önceden vardır; kapsam dışı.",
+      "location": "haber_kurator/modules/fetcher.py:424-436",
+      "category": "design",
+      "ac": "AC-002",
+      "triage_severity": "low",
+      "route": "dismiss"
+    },
+    {
+      "id": 11,
+      "source": "auditor",
+      "title": "QR-005 henüz oluşturulmadı; DoD-004 açık",
+      "detail": "Kalite kaydı işi devam ederken beklenen durum; bu kalite-record akışı QR-005'i oluşturup DoD-004'ü kapatacak.",
+      "location": "docs/development/stories/S-006.md:44,67,74",
+      "category": "process",
+      "ac": "DoD-004",
+      "triage_severity": "low",
+      "route": "dismiss"
+    },
+    {
+      "id": 12,
+      "source": "auditor",
+      "title": "_is_fresh fallback yıl kontrolü naive local time kullanıyor",
+      "detail": "datetime.now().year yerine fonksiyondaki aware UTC now.year kullanılmalı; aksi halde UTC yıl sınırında yerel yıl bir gün sapabilir. Bulgu id 9 ile aynı düzeltmede ele alınıyor.",
+      "location": "haber_kurator/modules/fetcher.py:410-411",
+      "category": "correctness",
+      "ac": "AC-001",
+      "triage_severity": "low",
+      "route": "patch"
+    }
+  ]
+}

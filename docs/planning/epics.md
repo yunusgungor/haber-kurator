@@ -238,12 +238,12 @@ So that yanlış gün/saat sınırında haberler dışarıda kalmaz veya eski ha
 **Then** saat dilimi korunur ve UTC karşılaştırması doğru yapılır.
 
 **Given** `_is_today` çağrılıyor,
-**When** gün sınırı yerel saat dilimine göre değerlendirilir,
-**Then** fonksiyonun dokümantasyonu ile kod aynı saat dilimi kuralını uygular; sınır senaryosu test edilir.
+**When** gün sınırı UTC takvim gününe göre değerlendirilir,
+**Then** fonksiyonun dokümantasyonu ile kod aynı UTC kuralını uygular; aware saat dilimleri UTC'ye çevrilir ve sınır senaryosu test edilir.
 
 **Given** `published` Türkçe bir tarih metni (örn. "25 Eylül 2026") içeriyor,
 **When** tazelik kontrolü yapılır,
-**Then** tarih ayrıştırılır veya bilinçli olarak "unparseable → keep" davranışı belgelenir; eski Türkçe tarih yanlışlıkla taze sayılmaz.
+**Then** Türkçe ay adı ayrıştırılır; eski Türkçe tarih stale, son 48 saat içindeki Türkçe tarih fresh döner; ayrıştırılamayan biçimler belgelenmiş "unparseable → keep" kuralıyla korunur.
 
 ### Story 2.2: LLM timeout ve prompt güvenliğini uygula (S-004)
 

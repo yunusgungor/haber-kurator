@@ -39,3 +39,10 @@ location: uv.lock:203; pyproject.toml:24-29; .github/workflows/ci.yml
 severity: medium
 reason: Proje virtual=.; kök modüller setuptools paketine dahil değil. Paketleme tasarımı S-001 kapsamı dışında, önceden var olan durum.
 status: open
+
+### DW-3: Gelecek tarihli zaman damgaları _is_fresh'te koşulsuz taze sayılıyor
+
+origin: code review of 2-1-date-and-freshness-normalization.md, 2026-12-24
+location: haber_kurator/modules/fetcher.py:407
+reason: Pre-existing davranış (eski kodla aynı); (now - dt) alt sınırı yok, gelecek tarih/feed saat hatası tazelik filtresini atlatıyor — S-006 kapsamı dışı.
+status: open
